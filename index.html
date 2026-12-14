@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101214">
+  <title>Aerobic Volume Calculator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101214;
+      --surface: #171a1d;
+      --surface-raised: #1c2024;
+      --line: #2a2f34;
+      --muted: #929ba3;
+      --text: #f1f4f5;
+      --accent: #a8ef4b;
+      --accent-dim: rgba(168, 239, 75, .11);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 42px 24px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .shell { width: min(100%, 880px); margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 34px; }
+    .eyebrow, .section-label, .result-label, .field-label {
+      font-size: 11px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase;
+    }
+    .eyebrow { color: var(--accent); margin: 0 0 10px; }
+    h1 { margin: 0; font-size: clamp(25px, 4vw, 34px); line-height: 1.12; letter-spacing: -.045em; font-weight: 680; }
+    .subtitle { margin: 9px 0 0; color: var(--muted); font-size: 14px; }
+    .sport-mark { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 13px; color: var(--accent); flex: 0 0 auto; }
+    .sport-mark svg { width: 22px; height: 22px; }
+    .section-heading { display: flex; justify-content: space-between; align-items: center; margin: 0 0 12px; }
+    .section-label { color: #b0b8be; margin: 0; }
+    .input-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .input-card, .result-card, .total-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .input-card { padding: 20px; min-width: 0; }
+    .field-label { display: block; color: #c4cbd0; margin-bottom: 17px; }
+    .input-wrap { position: relative; display: flex; align-items: baseline; gap: 10px; }
+    input[type="number"] {
+      width: 100%; min-width: 0; border: 0; outline: 0; padding: 0; background: transparent; color: var(--text);
+      font: inherit; font-size: clamp(30px, 5vw, 42px); font-weight: 620; letter-spacing: -.045em; font-variant-numeric: tabular-nums;
+    }
+    input[type="number"]::placeholder { color: #626b72; }
+    input[type="number"]:focus-visible { box-shadow: 0 2px 0 var(--accent); }
+    input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { opacity: .55; }
+    .unit { color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .cycling-card { grid-column: 1 / -1; }
+    .cycling-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; max-width: 520px; }
+    .subfield { min-width: 0; }
+    .subfield + .subfield { border-left: 1px solid var(--line); padding-left: 16px; }
+    .subfield-label { display: block; color: var(--muted); font-size: 11px; margin-bottom: 8px; }
+    .subfield .input-wrap { gap: 7px; }
+    .subfield input { font-size: 32px; }
+    .results { margin-top: 30px; }
+    .total-card { padding: 25px 28px 23px; border-color: rgba(168, 239, 75, .32); background: linear-gradient(110deg, var(--accent-dim), rgba(23,26,29,.9) 52%); }
+    .total-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .result-label { color: #b5bdc2; margin: 0; }
+    .live-badge { display: inline-flex; align-items: center; gap: 7px; color: #b9c2c8; font-size: 11px; }
+    .live-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    .total-value { margin-top: 13px; display: flex; align-items: baseline; gap: 11px; }
+    .total-value output { color: var(--accent); font-size: clamp(54px, 10vw, 78px); line-height: .98; letter-spacing: -.065em; font-weight: 700; font-variant-numeric: tabular-nums; transition: opacity .18s ease, transform .18s ease; }
+    output.changed { opacity: .62; transform: translateY(-2px); }
+    .total-value .unit { font-size: 15px; }
+    .secondary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .result-card { padding: 19px 21px; }
+    .result-card .result-label { margin-bottom: 13px; }
+    .result-value { display: flex; align-items: baseline; gap: 8px; }
+    .result-value output { font-size: 32px; letter-spacing: -.045em; font-weight: 620; font-variant-numeric: tabular-nums; transition: opacity .18s ease, transform .18s ease; }
+    .result-value .unit { font-size: 12px; }
+    .cycling-result { border-style: dashed; border-color: #39434a; }
+    .cycling-result .result-label { color: var(--accent); }
+    footer { display: flex; justify-content: space-between; gap: 24px; border-top: 1px solid var(--line); margin-top: 25px; padding-top: 17px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    footer p { margin: 0; }
+    .assumptions { white-space: nowrap; color: #b1bac0; text-align: right; }
+    .reset { border: 0; padding: 0; color: #b1bac0; background: transparent; font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; text-decoration-color: #555e64; text-underline-offset: 3px; }
+    .reset:hover, .reset:focus-visible { color: var(--accent); }
+    @media (max-width: 620px) {
+      body { padding: 28px 16px; }
+      header { margin-bottom: 26px; }
+      .input-grid { grid-template-columns: 1fr; gap: 11px; }
+      .input-card { padding: 18px; }
+      .results { margin-top: 25px; }
+      .total-card { padding: 22px 20px; }
+      .secondary-grid { gap: 11px; }
+      .result-card { padding: 17px 15px; }
+      .result-value output { font-size: 28px; }
+      footer { flex-direction: column; gap: 10px; }
+      .assumptions { white-space: normal; text-align: left; }
+    }
+    @media (max-width: 380px) { .secondary-grid { grid-template-columns: 1fr; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <p class="eyebrow">Training metrics</p>
+        <h1>AEROBIC VOLUME CALCULATOR</h1>
+        <p class="subtitle">Running + Cycling Training Load</p>
+      </div>
+      <div class="sport-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="6" cy="17" r="3.2"/><circle cx="18" cy="17" r="3.2"/><path d="m6 17 3.4-7h4.2l4.4 7M8 13h7M12.5 7h2.2M11 7h.1"/>
+        </svg>
+      </div>
+    </header>
+
+    <section aria-labelledby="inputs-title">
+      <div class="section-heading">
+        <h2 class="section-label" id="inputs-title">Weekly training</h2>
+        <button class="reset" id="reset" type="button">Reset values</button>
+      </div>
+      <div class="input-grid">
+        <div class="input-card">
+          <label class="field-label" for="running">Running Mileage (MPW)</label>
+          <div class="input-wrap">
+            <input id="running" type="number" inputmode="decimal" min="0" step="0.1" value="0" placeholder="0.0" aria-describedby="running-unit">
+            <span class="unit" id="running-unit">miles</span>
+          </div>
+        </div>
+        <div class="input-card cycling-card">
+          <span class="field-label" id="cycling-label">Weekly Cycling Time</span>
+          <div class="cycling-fields" aria-labelledby="cycling-label">
+            <label class="subfield" for="hours">
+              <span class="subfield-label">Hours</span>
+              <span class="input-wrap"><input id="hours" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="0"><span class="unit">hr</span></span>
+            </label>
+            <label class="subfield" for="minutes">
+              <span class="subfield-label">Minutes</span>
+              <span class="input-wrap"><input id="minutes" type="number" inputmode="numeric" min="0" step="1" value="0" placeholder="0"><span class="unit">min</span></span>
+            </label>
+          </div>
+        </div>
+        <div class="input-card">
+          <label class="field-label" for="easy-pace">Easy Pace</label>
+          <div class="input-wrap">
+            <input id="easy-pace" type="text" inputmode="numeric" value="7:45" placeholder="7:45" aria-describedby="pace-unit pace-help">
+            <span class="unit" id="pace-unit">min/mi</span>
+          </div>
+          <span class="subfield-label" id="pace-help">Minutes:seconds per mile</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="results" aria-labelledby="results-title" aria-live="polite">
+      <div class="section-heading"><h2 class="section-label" id="results-title">Your aerobic volume</h2></div>
+      <div class="total-card">
+        <div class="total-top"><p class="result-label">TOTAL EQUIVALENT MILEAGE</p><span class="live-badge">Live estimate</span></div>
+        <div class="total-value"><output id="total-result">0.0</output><span class="unit">MPW</span></div>
+      </div>
+      <div class="secondary-grid">
+        <div class="result-card">
+          <p class="result-label">RUNNING MILEAGE</p>
+          <div class="result-value"><output id="running-result">0.0</output><span class="unit">MPW</span></div>
+        </div>
+        <div class="result-card cycling-result">
+          <p class="result-label">CYCLING EQUIVALENT</p>
+          <div class="result-value"><output id="cycling-result">0.0</output><span class="unit">miles</span></div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>Cycling mileage is an estimated aerobic equivalent, not actual running mileage.</p>
+      <p class="assumptions">1:1.75 time conversion | <span id="pace-assumption">7:45</span> min/mi easy pace</p>
+    </footer>
+  </main>
+  <script>
+    // Adjust these assumptions to change the cycling-to-running estimate.
+    const CYCLING_PER_RUNNING_MINUTE = 1.75;
+    const DEFAULT_EASY_PACE_MIN_PER_MILE = 7.75; // 7:45 per mile
+
+    const runningInput = document.getElementById('running');
+    const hoursInput = document.getElementById('hours');
+    const minutesInput = document.getElementById('minutes');
+    const easyPaceInput = document.getElementById('easy-pace');
+    const paceAssumption = document.getElementById('pace-assumption');
+    const totalOutput = document.getElementById('total-result');
+    const runningOutput = document.getElementById('running-result');
+    const cyclingOutput = document.getElementById('cycling-result');
+    const inputs = [runningInput, hoursInput, minutesInput];
+
+    function parsePace(value) {
+      const match = value.trim().match(/^(\d+)(?::([0-5]?\d))?$/);
+      if (!match) return null;
+      const pace = Number(match[1]) + (Number(match[2] || 0) / 60);
+      return pace > 0 ? pace : null;
+    }
+
+    function formatPace(paceMinutes) {
+      const totalSeconds = Math.round(paceMinutes * 60);
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = String(totalSeconds % 60).padStart(2, '0');
+      return `${mins}:${secs}`;
+    }
+
+    function nonNegativeValue(input) {
+      const value = Number(input.value);
+      return Number.isFinite(value) && value > 0 ? value : 0;
+    }
+
+    function update() {
+      const runningMiles = nonNegativeValue(runningInput);
+      const hours = nonNegativeValue(hoursInput);
+      const minutes = nonNegativeValue(minutesInput);
+      const cyclingMinutes = (hours * 60) + minutes;
+      const easyPace = parsePace(easyPaceInput.value) || DEFAULT_EASY_PACE_MIN_PER_MILE;
+      const cyclingMiles = cyclingMinutes / (CYCLING_PER_RUNNING_MINUTE * easyPace);
+      paceAssumption.textContent = formatPace(easyPace);
+      const results = [
+        [totalOutput, runningMiles + cyclingMiles],
+        [runningOutput, runningMiles],
+        [cyclingOutput, cyclingMiles]
+      ];
+      for (const [output, value] of results) {
+        const next = value.toFixed(1);
+        if (output.textContent !== next) {
+          output.classList.add('changed');
+          output.textContent = next;
+          requestAnimationFrame(() => requestAnimationFrame(() => output.classList.remove('changed')));
+        }
+      }
+    }
+
+    easyPaceInput.addEventListener('input', update);
+    easyPaceInput.addEventListener('change', () => {
+      const pace = parsePace(easyPaceInput.value);
+      if (pace === null) easyPaceInput.value = '7:45';
+      else easyPaceInput.value = formatPace(pace);
+      update();
+    });
+
+    for (const input of inputs) {
+      input.addEventListener('input', update);
+      input.addEventListener('change', () => {
+        if (input.value !== '') {
+          const value = Number(input.value);
+          if (!Number.isFinite(value) || value < 0) input.value = '0';
+          if (input === minutesInput && Number.isFinite(value) && value >= 60) {
+            const extraHours = Math.floor(value / 60);
+            const remainingMinutes = value % 60;
+            hoursInput.value = String(nonNegativeValue(hoursInput) + extraHours);
+            minutesInput.value = String(remainingMinutes);
+          }
+        }
+        update();
+      });
+    }
+
+    document.getElementById('reset').addEventListener('click', () => {
+      for (const input of inputs) input.value = '0';
+      easyPaceInput.value = '7:45';
+
+      update();
+      runningInput.focus();
+    });
+
+    update();
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
