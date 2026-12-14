@@ -142,14 +142,19 @@
           </div>
         </div>
         <div class="input-card">
-          <label class="field-label" for="easy-pace">Easy Pace</label>
-          <div class="input-wrap">
-            <input id="easy-pace" type="text" inputmode="numeric" value="7:45" placeholder="7:45" aria-describedby="pace-unit pace-help">
-            <span class="unit" id="pace-unit">min/mi</span>
+          <span class="field-label" id="easy-pace-label">Easy Pace</span>
+          <div class="cycling-fields" aria-labelledby="easy-pace-label">
+            <label class="subfield" for="pace-minutes">
+              <span class="subfield-label">Minutes</span>
+              <span class="input-wrap"><input id="pace-minutes" type="number" inputmode="numeric" min="0" step="1" value="7" placeholder="7"><span class="unit">min</span></span>
+            </label>
+            <label class="subfield" for="pace-seconds">
+              <span class="subfield-label">Seconds</span>
+              <span class="input-wrap"><input id="pace-seconds" type="number" inputmode="numeric" min="0" max="59" step="1" value="45" placeholder="45"><span class="unit">sec</span></span>
+            </label>
           </div>
-          <span class="subfield-label" id="pace-help">Minutes:seconds per mile</span>
-        </div>
-      </div>
+          <span class="subfield-label" id="pace-help">Pace per mile</span>
+        </div></div>
     </section>
 
     <section class="results" aria-labelledby="results-title" aria-live="polite">
@@ -183,19 +188,13 @@
     const runningInput = document.getElementById('running');
     const hoursInput = document.getElementById('hours');
     const minutesInput = document.getElementById('minutes');
-    const easyPaceInput = document.getElementById('easy-pace');
+    const paceMinutesInput = document.getElementById('pace-minutes');
+    const paceSecondsInput = document.getElementById('pace-seconds');
     const paceAssumption = document.getElementById('pace-assumption');
     const totalOutput = document.getElementById('total-result');
     const runningOutput = document.getElementById('running-result');
     const cyclingOutput = document.getElementById('cycling-result');
     const inputs = [runningInput, hoursInput, minutesInput];
-
-    function parsePace(value) {
-      const match = value.trim().match(/^(\d+)(?::([0-5]?\d))?$/);
-      if (!match) return null;
-      const pace = Number(match[1]) + (Number(match[2] || 0) / 60);
-      return pace > 0 ? pace : null;
-    }
 
     function formatPace(paceMinutes) {
       const totalSeconds = Math.round(paceMinutes * 60);
@@ -214,7 +213,8 @@
       const hours = nonNegativeValue(hoursInput);
       const minutes = nonNegativeValue(minutesInput);
       const cyclingMinutes = (hours * 60) + minutes;
-      const easyPace = parsePace(easyPaceInput.value) || DEFAULT_EASY_PACE_MIN_PER_MILE;
+      const enteredPace = nonNegativeValue(paceMinutesInput) + (Math.min(59, nonNegativeValue(paceSecondsInput)) / 60);
+      const easyPace = enteredPace > 0 ? enteredPace : DEFAULT_EASY_PACE_MIN_PER_MILE;
       const cyclingMiles = cyclingMinutes / (CYCLING_PER_RUNNING_MINUTE * easyPace);
       paceAssumption.textContent = formatPace(easyPace);
       const results = [
@@ -231,14 +231,6 @@
         }
       }
     }
-
-    easyPaceInput.addEventListener('input', update);
-    easyPaceInput.addEventListener('change', () => {
-      const pace = parsePace(easyPaceInput.value);
-      if (pace === null) easyPaceInput.value = '7:45';
-      else easyPaceInput.value = formatPace(pace);
-      update();
-    });
 
     for (const input of inputs) {
       input.addEventListener('input', update);
@@ -257,9 +249,20 @@
       });
     }
 
+    for (const input of [paceMinutesInput, paceSecondsInput]) {
+      input.addEventListener('input', update);
+      input.addEventListener('change', () => {
+        const value = Number(input.value);
+        if (!Number.isFinite(value) || value < 0) input.value = '0';
+        if (input === paceSecondsInput && value > 59) input.value = '59';
+        update();
+      });
+    }
+
     document.getElementById('reset').addEventListener('click', () => {
       for (const input of inputs) input.value = '0';
-      easyPaceInput.value = '7:45';
+      paceMinutesInput.value = '7';
+      paceSecondsInput.value = '45';
 
       update();
       runningInput.focus();
@@ -269,6 +272,9 @@
   </script>
 </body>
 </html>
+
+
+
 
 
 
